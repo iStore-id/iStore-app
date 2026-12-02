@@ -10,51 +10,6 @@ import { trackViewItem, trackBeginCheckout } from "../lib/gtag";
 import { defaultProducts } from "../lib/seed-data";
 import { ProductReviewsSection } from "../components/game/ProductReviewsSection";
 
-declare global {
-  interface Window {
-    doit?: {
-      open: (
-        hostedUrl: string,
-        options?: {
-          onPaid?: () => void;
-          onExpired?: () => void;
-          onClose?: () => void;
-          closeDelay?: number;
-          [key: string]: any;
-        }
-      ) => void;
-      [key: string]: any;
-    };
-  }
-}
-
-async function loadDoitEmbed(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
-  if (window.doit) return true;
-
-  const scriptId = "doit-embed-script";
-  const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
-  if (existingScript) {
-    if (window.doit) return true;
-    return new Promise((resolve) => {
-      existingScript.addEventListener("load", () => resolve(!!window.doit), { once: true });
-      existingScript.addEventListener("error", () => resolve(false), { once: true });
-      setTimeout(() => resolve(!!window.doit), 3000);
-    });
-  }
-
-  return new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.id = scriptId;
-    script.src = "https://doit.id/embed.js";
-    script.async = true;
-    script.onload = () => resolve(!!window.doit);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-    setTimeout(() => resolve(!!window.doit), 5000);
-  });
-}
-
 function hexToRgba(hex: string, opacity: number) {
   let c = (hex || "#ffffff").replace('#', '');
   if (c.length === 3) {
@@ -602,11 +557,6 @@ export default function GameDetailPage() {
 
     initSnap();
   }, [checkoutStep, snapToken, orderId]);
-
-  useEffect(() => {
-    loadMidtransSnap();
-    loadDoitEmbed();
-  }, []);
 
   useEffect(() => {
     const userIdVal = customerInput["userId"]?.trim();
