@@ -95,27 +95,6 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
     }
   };
 
-  // Pre-fetch intrinsic dimensions for all banner images
-  useEffect(() => {
-    if (!banners || banners.length === 0) return;
-    banners.forEach((banner) => {
-      const key = banner.id || banner.mediaUrl;
-      if (!key || !banner.mediaUrl || globalAspectCache[key]) return;
-      const img = new Image();
-      img.src = banner.mediaUrl;
-      img.onload = () => {
-        if (img.naturalWidth && img.naturalHeight && img.naturalHeight > 0) {
-          const ratio = img.naturalWidth / img.naturalHeight;
-          globalAspectCache[key] = ratio;
-          setAspectRatios((prev) => {
-            if (prev[key] === ratio) return prev;
-            return { ...prev, [key]: ratio };
-          });
-        }
-      };
-    });
-  }, [banners]);
-
   // JIKA HANYA 1 BANNER: Tampilkan statis tanpa controls, dots, atau auto-slide
   if (banners.length === 1) {
     const banner = banners[0];
@@ -148,6 +127,9 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
         <img
           src={banner.mediaUrl}
           alt={banner.altText || banner.name}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           onLoad={(e) => handleImageLoad(key, e)}
           className={`w-full h-full ${banner.displayMode === 'fill' ? 'object-cover' : 'object-contain'} relative z-10 group-hover:scale-[1.01] transition-transform duration-700 select-none pointer-events-none`}
           referrerPolicy="no-referrer"
@@ -287,6 +269,9 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
                 <img
                   src={currentBanner.mediaUrl}
                   alt={currentBanner.altText || currentBanner.name}
+                  loading={safeIndex === 0 ? "eager" : "lazy"}
+                  fetchPriority={safeIndex === 0 ? "high" : "auto"}
+                  decoding="async"
                   onLoad={(e) => handleImageLoad(activeKey, e)}
                   className={`w-full h-full ${currentBanner.displayMode === 'fill' ? 'object-cover' : 'object-contain'} relative z-10 select-none pointer-events-none`}
                   referrerPolicy="no-referrer"
