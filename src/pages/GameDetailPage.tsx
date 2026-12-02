@@ -10,6 +10,24 @@ import { trackViewItem, trackBeginCheckout } from "../lib/gtag";
 import { defaultProducts } from "../lib/seed-data";
 import { ProductReviewsSection } from "../components/game/ProductReviewsSection";
 
+declare global {
+  interface Window {
+    doit?: {
+      open: (
+        hostedUrl: string,
+        options?: {
+          onPaid?: () => void;
+          onExpired?: () => void;
+          onClose?: () => void;
+          closeDelay?: number;
+          [key: string]: any;
+        }
+      ) => void;
+      [key: string]: any;
+    };
+  }
+}
+
 function hexToRgba(hex: string, opacity: number) {
   let c = (hex || "#ffffff").replace('#', '');
   if (c.length === 3) {
