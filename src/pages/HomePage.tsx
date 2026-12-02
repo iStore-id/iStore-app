@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { fetchStoreConfig } from "../lib/utils";
+import { fetchStoreConfig, getCloudinarySrcSet } from "../lib/utils";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 
@@ -496,9 +496,12 @@ export default function HomePage() {
                               <div className="aspect-square w-full overflow-hidden" style={{ backgroundColor: "var(--surface-muted-color, var(--surface-color))" }}>
                                 <img
                                   src={game.image || "https://placehold.co/400x400/f8fafc/64748b?text=Game"}
+                                  srcSet={getCloudinarySrcSet(game.image)}
+                                  sizes="104px"
                                   alt={game.name}
                                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                   loading="lazy"
+                                  decoding="async"
                                 />
                               </div>
                               <div className="flex min-h-[38px] items-center justify-center px-1.5 py-2 text-center">
@@ -582,7 +585,9 @@ export default function HomePage() {
                                 style={{ backgroundColor: "var(--surface-muted-color, var(--surface-color))", borderColor: 'var(--border-color)' }}
                               >
                                 <img 
-                                  src={game.image || fallbackImg} 
+                                  src={game.image || fallbackImg}
+                                  srcSet={getCloudinarySrcSet(game.image)}
+                                  sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 33vw"
                                   alt={game.name}
                                   className="w-full h-full object-cover object-top transition-transform duration-500 will-change-transform group-hover:scale-105"
                                   loading="lazy"
