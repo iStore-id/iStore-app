@@ -5,6 +5,26 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function getCloudinarySrcSet(url?: string | null): string | undefined {
+  if (!url || !/^https:\/\/res\.cloudinary\.com\//i.test(url) || url.includes("/s--")) {
+    return undefined;
+  }
+
+  const uploadMarker = "/image/upload/";
+  const markerIndex = url.indexOf(uploadMarker);
+  if (markerIndex < 0) return undefined;
+
+  const prefix = url.slice(0, markerIndex + uploadMarker.length);
+  const assetPath = url.slice(markerIndex + uploadMarker.length).split("?")[0];
+  // Only transform standard versioned delivery URLs. Leave pre-transformed,
+  // signed, or nonstandard Cloudinary URLs untouched.
+  if (!/^v\d+\//.test(assetPath)) return undefined;
+
+  return [360, 540, 720, 960]
+    .map((width) => `${prefix}f_auto,q_auto,w_${width}/${assetPath} ${width}w`)
+    .join(", ");
+}
+
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
