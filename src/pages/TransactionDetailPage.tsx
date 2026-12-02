@@ -168,11 +168,6 @@ export default function TransactionDetailPage() {
   }, [order?.paymentGatewayCode, order?.paymentStatus, order?.gatewayResponse?.expiresAt, order?.expiresAt, order?.createdAt]);
 
   useEffect(() => {
-    loadMidtransSnap();
-    loadDoitEmbed();
-  }, []);
-
-  useEffect(() => {
     const fetchOrder = async () => {
       if (!invoice) {
         setError("Transaksi tidak ditemukan.");
