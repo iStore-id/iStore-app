@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 
@@ -11,21 +11,10 @@ interface LandingPreview {
   ctaText?: string;
 }
 
-export const LandingPreviewSection: React.FC = () => {
-  const [landings, setLandings] = useState<LandingPreview[]>([]);
-  const [loading, setLoading] = useState(true);
+export const LandingPreviewSection: React.FC<{ campaigns: LandingPreview[] }> = ({ campaigns }) => {
+  const landings = campaigns;
 
-  useEffect(() => {
-    fetch('/api/public/campaigns')
-      .then(res => res.json())
-      .then(json => {
-        if (json.success) setLandings(json.data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading || landings.length === 0) return null;
+  if (landings.length === 0) return null;
 
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-3 sm:py-5">
