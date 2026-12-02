@@ -7,11 +7,13 @@ import { motion } from "motion/react";
 import { Search, Gamepad2, Smartphone, Wifi, Zap, Wallet, Receipt, AlertTriangle, Megaphone, ArrowRight, HelpCircle, ShieldCheck, Clock3, Sparkles, CheckCircle } from "lucide-react";
 import { Game, ProductVariant } from "../types/core";
 import CustomerPopupModal from "../components/CustomerPopupModal";
-import FaqAccordion from "../components/FaqAccordion";
 import HeroBannerCarousel from "../components/HeroBannerCarousel";
-import { FlashSaleGrid } from "../components/home/FlashSaleGrid";
-import { CampaignAnnouncement } from "../components/home/CampaignAnnouncement";
-import { LandingPreviewSection } from "../components/home/LandingPreviewSection";
+import DeferredRender from "../components/DeferredRender";
+
+const FaqAccordion = lazy(() => import("../components/FaqAccordion"));
+const FlashSaleGrid = lazy(() => import("../components/home/FlashSaleGrid").then((module) => ({ default: module.FlashSaleGrid })));
+const CampaignAnnouncement = lazy(() => import("../components/home/CampaignAnnouncement").then((module) => ({ default: module.CampaignAnnouncement })));
+const LandingPreviewSection = lazy(() => import("../components/home/LandingPreviewSection").then((module) => ({ default: module.LandingPreviewSection })));
 const BlogPreviewSection = lazy(() => import("../components/home/BlogPreviewSection"));
 import { PublicFAQItem } from "../types/faq";
 import { useSEO } from "../lib/seo";
@@ -341,13 +343,13 @@ export default function HomePage() {
       </>
     ),
     flashSale: (
-      <FlashSaleGrid allowedIds={flashSaleIdsFilter} />
+      <DeferredRender minHeight={150}><FlashSaleGrid allowedIds={flashSaleIdsFilter} /></DeferredRender>
     ),
     campaign: (
-      <CampaignAnnouncement campaigns={activeCampaigns} />
+      <DeferredRender minHeight={190}><CampaignAnnouncement campaigns={activeCampaigns} /></DeferredRender>
     ),
     landing: (
-      <LandingPreviewSection campaigns={activeCampaigns} />
+      <DeferredRender minHeight={120}><LandingPreviewSection campaigns={activeCampaigns} /></DeferredRender>
     ),
     navigation: (
       <>
@@ -660,6 +662,7 @@ export default function HomePage() {
       <>
         {/* Customer FAQ Preview Section */}
         {homeFaqs.length > 0 && (
+        <DeferredRender minHeight={260}>
         <section className="py-8 sm:py-10 lg:py-12 px-4 sm:px-6 lg:px-8 border-t border-slate-150">
           <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
             <div className="text-center space-y-2 sm:space-y-2.5">
@@ -692,6 +695,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        </DeferredRender>
       )}
       </>
     )
