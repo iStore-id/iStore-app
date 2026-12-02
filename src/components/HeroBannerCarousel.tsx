@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight } from "lucide-react";
+import { getCloudinarySrcSet } from "../lib/utils";
 
 export interface HeroBanner {
   id: string;
@@ -123,6 +124,8 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
         {/* Main Banner Image - Crisp, Uncropped & Original Aspect Ratio */}
         <img
           src={banner.mediaUrl}
+          srcSet={getCloudinarySrcSet(banner.mediaUrl)}
+          sizes="100vw"
           alt={banner.altText || banner.name}
           loading="eager"
           fetchPriority="high"
@@ -262,6 +265,8 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
               return (
                 <img
                   src={currentBanner.mediaUrl}
+                  srcSet={getCloudinarySrcSet(currentBanner.mediaUrl)}
+                  sizes="100vw"
                   alt={currentBanner.altText || currentBanner.name}
                   loading={safeIndex === 0 ? "eager" : "lazy"}
                   fetchPriority={safeIndex === 0 ? "high" : "auto"}
