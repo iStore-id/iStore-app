@@ -172,6 +172,8 @@ export default function HomePage() {
   const [bannersLoaded, setBannersLoaded] = useState(false);
   const [activeCampaigns, setActiveCampaigns] = useState<any[]>([]);
   const [homeFaqs, setHomeFaqs] = useState<PublicFAQItem[]>([]);
+  const faqPreviewTriggerRef = useRef<HTMLDivElement | null>(null);
+  const faqFetchStartedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [errorState, setErrorState] = useState<string | null>(null);
@@ -182,16 +184,14 @@ export default function HomePage() {
     const fetchLightData = async () => {
       try {
         setLoading(true);
-        const [categoriesRes, bannersRes, campaignsRes, faqsRes] = await Promise.all([
+        const [categoriesRes, bannersRes, campaignsRes] = await Promise.all([
           fetch("/api/public/catalog/categories"),
           fetch("/api/public/banners?placement=homepage_hero"),
-          fetch("/api/public/campaigns"),
-          fetch("/api/public/faq")
+          fetch("/api/public/campaigns")
         ]);
         const categoriesData = await categoriesRes.json();
         const bannersData = await bannersRes.json();
         const campaignsData = await campaignsRes.json();
-        const faqsData = await faqsRes.json();
         
         if (categoriesData.success) {
           const sortedCategories = (categoriesData.data || [])
@@ -204,9 +204,6 @@ export default function HomePage() {
         }
         if (campaignsData.success) {
           setActiveCampaigns(campaignsData.data || []);
-        }
-        if (faqsData.success) {
-          setHomeFaqs(faqsData.data?.slice(0, 4) || []);
         }
       } catch (error) {
         console.warn("Notice: Light data could not be fetched:", error);
@@ -238,6 +235,39 @@ export default function HomePage() {
 
     fetchLightData();
     fetchCatalogGames();
+  }, []);
+
+  // Fetch the homepage FAQ only when its section approaches the viewport.
+  useEffect(() => {
+    const element = faqPreviewTriggerRef.current;
+    if (!element || faqFetchStartedRef.current) return;
+
+    const loadFaqs = async () => {
+      faqFetchStartedRef.current = true;
+      try {
+        const response = await fetch("/api/public/faq");
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.success) setHomeFaqs(data.data?.slice(0, 4) || []);
+      } catch (error) {
+        console.warn("Notice: Homepage FAQ could not be fetched:", error);
+      }
+    };
+
+    if (typeof IntersectionObserver === "undefined") {
+      void loadFaqs();
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        void loadFaqs();
+      }
+    }, { rootMargin: "700px 0px" });
+
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
   // Hash Scroll Handler for Async Data Load
@@ -666,6 +696,7 @@ export default function HomePage() {
     faq: (
       <>
         {/* Customer FAQ Preview Section */}
+        <div ref={faqPreviewTriggerRef}>
         {homeFaqs.length > 0 && (
         <DeferredRender minHeight={260}>
         <section className="py-8 sm:py-10 lg:py-12 px-4 sm:px-6 lg:px-8 border-t border-slate-150">
@@ -702,6 +733,7 @@ export default function HomePage() {
         </section>
         </DeferredRender>
       )}
+        </div>
       </>
     )
   };
