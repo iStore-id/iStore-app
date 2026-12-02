@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { fetchStoreConfig } from "../lib/utils";
+import { fetchStoreConfig, getCloudinarySrcSet } from "../lib/utils";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 
@@ -7,11 +7,13 @@ import { motion } from "motion/react";
 import { Search, Gamepad2, Smartphone, Wifi, Zap, Wallet, Receipt, AlertTriangle, Megaphone, ArrowRight, HelpCircle, ShieldCheck, Clock3, Sparkles, CheckCircle } from "lucide-react";
 import { Game, ProductVariant } from "../types/core";
 import CustomerPopupModal from "../components/CustomerPopupModal";
-import FaqAccordion from "../components/FaqAccordion";
 import HeroBannerCarousel from "../components/HeroBannerCarousel";
-import { FlashSaleGrid } from "../components/home/FlashSaleGrid";
-import { CampaignAnnouncement } from "../components/home/CampaignAnnouncement";
-import { LandingPreviewSection } from "../components/home/LandingPreviewSection";
+import DeferredRender from "../components/DeferredRender";
+
+const FaqAccordion = lazy(() => import("../components/FaqAccordion"));
+const FlashSaleGrid = lazy(() => import("../components/home/FlashSaleGrid").then((module) => ({ default: module.FlashSaleGrid })));
+const CampaignAnnouncement = lazy(() => import("../components/home/CampaignAnnouncement").then((module) => ({ default: module.CampaignAnnouncement })));
+const LandingPreviewSection = lazy(() => import("../components/home/LandingPreviewSection").then((module) => ({ default: module.LandingPreviewSection })));
 const BlogPreviewSection = lazy(() => import("../components/home/BlogPreviewSection"));
 import { PublicFAQItem } from "../types/faq";
 import { useSEO } from "../lib/seo";
@@ -170,6 +172,8 @@ export default function HomePage() {
   const [bannersLoaded, setBannersLoaded] = useState(false);
   const [activeCampaigns, setActiveCampaigns] = useState<any[]>([]);
   const [homeFaqs, setHomeFaqs] = useState<PublicFAQItem[]>([]);
+  const faqPreviewTriggerRef = useRef<HTMLDivElement | null>(null);
+  const faqFetchStartedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [errorState, setErrorState] = useState<string | null>(null);
@@ -180,16 +184,14 @@ export default function HomePage() {
     const fetchLightData = async () => {
       try {
         setLoading(true);
-        const [categoriesRes, bannersRes, campaignsRes, faqsRes] = await Promise.all([
+        const [categoriesRes, bannersRes, campaignsRes] = await Promise.all([
           fetch("/api/public/catalog/categories"),
           fetch("/api/public/banners?placement=homepage_hero"),
-          fetch("/api/public/campaigns"),
-          fetch("/api/public/faq")
+          fetch("/api/public/campaigns")
         ]);
         const categoriesData = await categoriesRes.json();
         const bannersData = await bannersRes.json();
         const campaignsData = await campaignsRes.json();
-        const faqsData = await faqsRes.json();
         
         if (categoriesData.success) {
           const sortedCategories = (categoriesData.data || [])
@@ -202,9 +204,6 @@ export default function HomePage() {
         }
         if (campaignsData.success) {
           setActiveCampaigns(campaignsData.data || []);
-        }
-        if (faqsData.success) {
-          setHomeFaqs(faqsData.data?.slice(0, 4) || []);
         }
       } catch (error) {
         console.warn("Notice: Light data could not be fetched:", error);
@@ -236,6 +235,39 @@ export default function HomePage() {
 
     fetchLightData();
     fetchCatalogGames();
+  }, []);
+
+  // Fetch the homepage FAQ only when its section approaches the viewport.
+  useEffect(() => {
+    const element = faqPreviewTriggerRef.current;
+    if (!element || faqFetchStartedRef.current) return;
+
+    const loadFaqs = async () => {
+      faqFetchStartedRef.current = true;
+      try {
+        const response = await fetch("/api/public/faq");
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.success) setHomeFaqs(data.data?.slice(0, 4) || []);
+      } catch (error) {
+        console.warn("Notice: Homepage FAQ could not be fetched:", error);
+      }
+    };
+
+    if (typeof IntersectionObserver === "undefined") {
+      void loadFaqs();
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        void loadFaqs();
+      }
+    }, { rootMargin: "700px 0px" });
+
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
   // Hash Scroll Handler for Async Data Load
@@ -341,13 +373,13 @@ export default function HomePage() {
       </>
     ),
     flashSale: (
-      <FlashSaleGrid allowedIds={flashSaleIdsFilter} />
+      <DeferredRender minHeight={150}><FlashSaleGrid allowedIds={flashSaleIdsFilter} /></DeferredRender>
     ),
     campaign: (
-      <CampaignAnnouncement campaigns={activeCampaigns} />
+      <DeferredRender minHeight={190}><CampaignAnnouncement campaigns={activeCampaigns} /></DeferredRender>
     ),
     landing: (
-      <LandingPreviewSection />
+      <DeferredRender minHeight={120}><LandingPreviewSection campaigns={activeCampaigns} /></DeferredRender>
     ),
     navigation: (
       <>
@@ -494,9 +526,12 @@ export default function HomePage() {
                               <div className="aspect-square w-full overflow-hidden" style={{ backgroundColor: "var(--surface-muted-color, var(--surface-color))" }}>
                                 <img
                                   src={game.image || "https://placehold.co/400x400/f8fafc/64748b?text=Game"}
+                                  srcSet={getCloudinarySrcSet(game.image)}
+                                  sizes="104px"
                                   alt={game.name}
                                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                   loading="lazy"
+                                  decoding="async"
                                 />
                               </div>
                               <div className="flex min-h-[38px] items-center justify-center px-1.5 py-2 text-center">
@@ -580,7 +615,9 @@ export default function HomePage() {
                                 style={{ backgroundColor: "var(--surface-muted-color, var(--surface-color))", borderColor: 'var(--border-color)' }}
                               >
                                 <img 
-                                  src={game.image || fallbackImg} 
+                                  src={game.image || fallbackImg}
+                                  srcSet={getCloudinarySrcSet(game.image)}
+                                  sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 33vw"
                                   alt={game.name}
                                   className="w-full h-full object-cover object-top transition-transform duration-500 will-change-transform group-hover:scale-105"
                                   loading="lazy"
@@ -659,7 +696,9 @@ export default function HomePage() {
     faq: (
       <>
         {/* Customer FAQ Preview Section */}
+        <div ref={faqPreviewTriggerRef}>
         {homeFaqs.length > 0 && (
+        <DeferredRender minHeight={260}>
         <section className="py-8 sm:py-10 lg:py-12 px-4 sm:px-6 lg:px-8 border-t border-slate-150">
           <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
             <div className="text-center space-y-2 sm:space-y-2.5">
@@ -692,7 +731,9 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        </DeferredRender>
       )}
+        </div>
       </>
     )
   };

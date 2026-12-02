@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight } from "lucide-react";
+import { getCloudinarySrcSet } from "../lib/utils";
 
 export interface HeroBanner {
   id: string;
@@ -95,27 +96,6 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
     }
   };
 
-  // Pre-fetch intrinsic dimensions for all banner images
-  useEffect(() => {
-    if (!banners || banners.length === 0) return;
-    banners.forEach((banner) => {
-      const key = banner.id || banner.mediaUrl;
-      if (!key || !banner.mediaUrl || globalAspectCache[key]) return;
-      const img = new Image();
-      img.src = banner.mediaUrl;
-      img.onload = () => {
-        if (img.naturalWidth && img.naturalHeight && img.naturalHeight > 0) {
-          const ratio = img.naturalWidth / img.naturalHeight;
-          globalAspectCache[key] = ratio;
-          setAspectRatios((prev) => {
-            if (prev[key] === ratio) return prev;
-            return { ...prev, [key]: ratio };
-          });
-        }
-      };
-    });
-  }, [banners]);
-
   // JIKA HANYA 1 BANNER: Tampilkan statis tanpa controls, dots, atau auto-slide
   if (banners.length === 1) {
     const banner = banners[0];
@@ -133,12 +113,9 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
           <div className="absolute inset-0 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200/90 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-900 [.public-storefront[data-theme='dark']_&]:to-slate-950 pointer-events-none transition-colors duration-300" />
         ) : (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <img
-              src={banner.mediaUrl}
-              alt=""
-              className="w-full h-full object-cover blur-2xl opacity-35 [.public-storefront[data-theme='dark']_&]:opacity-40 scale-110 select-none pointer-events-none"
+            <div
+              className="h-full w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-950 [.public-storefront[data-theme='dark']_&]:to-slate-900"
               aria-hidden="true"
-              referrerPolicy="no-referrer"
             />
             <div className="absolute inset-0 bg-slate-900/10 [.public-storefront[data-theme='dark']_&]:bg-slate-950/20" />
           </div>
@@ -147,7 +124,12 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
         {/* Main Banner Image - Crisp, Uncropped & Original Aspect Ratio */}
         <img
           src={banner.mediaUrl}
+          srcSet={getCloudinarySrcSet(banner.mediaUrl)}
+          sizes="100vw"
           alt={banner.altText || banner.name}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           onLoad={(e) => handleImageLoad(key, e)}
           className={`w-full h-full ${banner.displayMode === 'fill' ? 'object-cover' : 'object-contain'} relative z-10 group-hover:scale-[1.01] transition-transform duration-700 select-none pointer-events-none`}
           referrerPolicy="no-referrer"
@@ -269,12 +251,9 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
               <div className="absolute inset-0 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200/90 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-900 [.public-storefront[data-theme='dark']_&]:to-slate-950 pointer-events-none transition-colors duration-300" />
             ) : (
               <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <img
-                  src={currentBanner.mediaUrl}
-                  alt=""
-                  className="w-full h-full object-cover blur-2xl opacity-35 [.public-storefront[data-theme='dark']_&]:opacity-40 scale-110 select-none pointer-events-none"
+                <div
+                  className="h-full w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-950 [.public-storefront[data-theme='dark']_&]:to-slate-900"
                   aria-hidden="true"
-                  referrerPolicy="no-referrer"
                 />
                 <div className="absolute inset-0 bg-slate-900/10 [.public-storefront[data-theme='dark']_&]:bg-slate-950/20" />
               </div>
@@ -286,7 +265,12 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
               return (
                 <img
                   src={currentBanner.mediaUrl}
+                  srcSet={getCloudinarySrcSet(currentBanner.mediaUrl)}
+                  sizes="100vw"
                   alt={currentBanner.altText || currentBanner.name}
+                  loading={safeIndex === 0 ? "eager" : "lazy"}
+                  fetchPriority={safeIndex === 0 ? "high" : "auto"}
+                  decoding="async"
                   onLoad={(e) => handleImageLoad(activeKey, e)}
                   className={`w-full h-full ${currentBanner.displayMode === 'fill' ? 'object-cover' : 'object-contain'} relative z-10 select-none pointer-events-none`}
                   referrerPolicy="no-referrer"

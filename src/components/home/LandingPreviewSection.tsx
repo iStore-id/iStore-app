@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { getCloudinarySrcSet } from '../../lib/utils';
 
 interface LandingPreview {
   id: string;
@@ -11,21 +12,10 @@ interface LandingPreview {
   ctaText?: string;
 }
 
-export const LandingPreviewSection: React.FC = () => {
-  const [landings, setLandings] = useState<LandingPreview[]>([]);
-  const [loading, setLoading] = useState(true);
+export const LandingPreviewSection: React.FC<{ campaigns: LandingPreview[] }> = ({ campaigns }) => {
+  const landings = campaigns;
 
-  useEffect(() => {
-    fetch('/api/public/campaigns')
-      .then(res => res.json())
-      .then(json => {
-        if (json.success) setLandings(json.data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading || landings.length === 0) return null;
+  if (landings.length === 0) return null;
 
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-3 sm:py-5">
@@ -59,8 +49,11 @@ export const LandingPreviewSection: React.FC = () => {
               <div className="relative aspect-[2/1] overflow-hidden" style={{ backgroundColor: "var(--surface-muted-color, var(--surface-color))" }}>
                 <img
                   src={landing.mediaUrl}
+                  srcSet={getCloudinarySrcSet(landing.mediaUrl)}
+                  sizes="(min-width: 1024px) 25vw, 50vw"
                   alt={landing.title}
                   loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />

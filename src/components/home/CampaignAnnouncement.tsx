@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Megaphone, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { getCloudinarySrcSet } from "../../lib/utils";
 
 const slideVariants = {
   enter: (direction: number) => ({
@@ -57,8 +58,12 @@ export const CampaignAnnouncement: React.FC<{ campaigns: any[] }> = ({ campaigns
       {currentCampaign.mediaUrl ? (
         <img
           src={currentCampaign.mediaUrl}
+          srcSet={getCloudinarySrcSet(currentCampaign.mediaUrl)}
+          sizes="(min-width: 1280px) 1152px, calc(100vw - 2rem)"
           alt={currentCampaign.title}
           className="w-full h-full object-cover pointer-events-none"
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
         />
       ) : (
