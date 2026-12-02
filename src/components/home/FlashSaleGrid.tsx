@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Zap, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { getCloudinarySrcSet } from "../../lib/utils";
 
 interface FlashSaleItem {
   id: string;
@@ -327,10 +328,13 @@ const FlashSaleCard: React.FC<FlashSaleCardProps> = ({ item, isDuplicate = false
       >
         {item.image ? (
           <img 
-            src={item.image} 
+            src={item.image}
+            srcSet={getCloudinarySrcSet(item.image)}
+            sizes="(min-width: 640px) 260px, 78vw"
             alt={displayName}
             className="w-full h-full object-cover object-top transition-transform duration-500 will-change-transform group-hover:scale-[1.025] motion-reduce:transform-none"
             loading="lazy"
+            decoding="async"
             draggable={false}
           />
         ) : (
