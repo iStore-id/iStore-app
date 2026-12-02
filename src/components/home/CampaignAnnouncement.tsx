@@ -59,6 +59,8 @@ export const CampaignAnnouncement: React.FC<{ campaigns: any[] }> = ({ campaigns
           src={currentCampaign.mediaUrl}
           alt={currentCampaign.title}
           className="w-full h-full object-cover pointer-events-none"
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
         />
       ) : (
