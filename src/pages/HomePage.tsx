@@ -347,7 +347,7 @@ export default function HomePage() {
       <CampaignAnnouncement campaigns={activeCampaigns} />
     ),
     landing: (
-      <LandingPreviewSection />
+      <LandingPreviewSection campaigns={activeCampaigns} />
     ),
     navigation: (
       <>
