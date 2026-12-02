@@ -112,12 +112,9 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
           <div className="absolute inset-0 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200/90 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-900 [.public-storefront[data-theme='dark']_&]:to-slate-950 pointer-events-none transition-colors duration-300" />
         ) : (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <img
-              src={banner.mediaUrl}
-              alt=""
-              className="w-full h-full object-cover blur-2xl opacity-35 [.public-storefront[data-theme='dark']_&]:opacity-40 scale-110 select-none pointer-events-none"
+            <div
+              className="h-full w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-950 [.public-storefront[data-theme='dark']_&]:to-slate-900"
               aria-hidden="true"
-              referrerPolicy="no-referrer"
             />
             <div className="absolute inset-0 bg-slate-900/10 [.public-storefront[data-theme='dark']_&]:bg-slate-950/20" />
           </div>
@@ -251,12 +248,9 @@ export default function HeroBannerCarousel({ banners }: HeroBannerCarouselProps)
               <div className="absolute inset-0 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200/90 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-900 [.public-storefront[data-theme='dark']_&]:to-slate-950 pointer-events-none transition-colors duration-300" />
             ) : (
               <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <img
-                  src={currentBanner.mediaUrl}
-                  alt=""
-                  className="w-full h-full object-cover blur-2xl opacity-35 [.public-storefront[data-theme='dark']_&]:opacity-40 scale-110 select-none pointer-events-none"
+                <div
+                  className="h-full w-full bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 [.public-storefront[data-theme='dark']_&]:from-slate-900 [.public-storefront[data-theme='dark']_&]:via-slate-950 [.public-storefront[data-theme='dark']_&]:to-slate-900"
                   aria-hidden="true"
-                  referrerPolicy="no-referrer"
                 />
                 <div className="absolute inset-0 bg-slate-900/10 [.public-storefront[data-theme='dark']_&]:bg-slate-950/20" />
               </div>
