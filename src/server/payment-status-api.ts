@@ -160,9 +160,11 @@ export async function getPaymentStatusHandler(req: any, res: any) {
       return res.status(200).json({
         success: true,
         data: {
-          ...statusResult,
           status: String(refreshed?.paymentStatus || "").toLowerCase() === "paid" ? "PAID" : statusResult.status,
-          orderPaymentStatus: refreshed?.paymentStatus || order.paymentStatus
+          transactionStatus: statusResult.transactionStatus,
+          grossAmount: statusResult.grossAmount,
+          orderPaymentStatus: refreshed?.paymentStatus || order.paymentStatus,
+          expiresAt: statusResult.rawData?.expired_at || statusResult.rawData?.expires_at || order.gatewayResponse?.expiresAt || null
         }
       });
     }
