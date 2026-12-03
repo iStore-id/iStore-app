@@ -509,6 +509,7 @@ export default function TransactionDetailPage() {
                   const hooseQrImage = gwResp.qrImage || order.qrImage;
                   const hooseQrPayload = String(gwResp.qrContent || gwResp.qris_string || gwResp.qrisString || "");
                   const hooseMerchantName = getQrisMerchantName(hooseQrPayload);
+                  const hooseExpiresAt = gwResp.expiresAt || order.expiresAt;
                   return (
                     <div className="flex w-full max-w-sm flex-col items-center space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                       <div className="text-center space-y-1">
@@ -534,7 +535,7 @@ export default function TransactionDetailPage() {
                       )}
                       <div className="text-base font-black text-brand-600">{formatRupiah(displayTotal)}</div>
                       <p className="text-center text-[11px] text-slate-500">Nominal sudah termasuk kode unik otomatis. Bayar sesuai nominal yang tertera.</p>
-                      {gwResp.expiresAt && (
+                      {hooseExpiresAt && (
                         <div className={`w-full rounded-xl border p-3 text-center ${hooseSecondsRemaining === 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
                           <div className="text-xs font-semibold">Batas waktu pembayaran</div>
                           {hooseSecondsRemaining !== null ? (
@@ -546,7 +547,7 @@ export default function TransactionDetailPage() {
                               {hooseSecondsRemaining === 0 && <div className="mt-2 text-xs font-medium">Memeriksa status pembayaran. Jangan membayar ulang sebelum status diperbarui.</div>}
                             </>
                           ) : (
-                            <div className="mt-1 text-xs">Berlaku sampai {new Date(gwResp.expiresAt).toLocaleString("id-ID")}</div>
+                            <div className="mt-1 text-xs">Berlaku sampai {new Date(hooseExpiresAt).toLocaleString("id-ID")}</div>
                           )}
                         </div>
                       )}
