@@ -365,7 +365,7 @@ export async function initServerLogic() {
     }
   });
 
-  app.get("/api/orders/:invoice/payment-status", requireAuth, getPaymentStatusHandler);
+  app.get("/api/orders/:invoice/payment-status", optionalAuth, getPaymentStatusHandler);
 
   app.post("/api/checkout", emergencyLockdownMiddleware, rateLimitMiddleware("checkout"), optionalAuth, processCheckout);
   app.post("/api/webhooks/midtrans", midtransWebhook);
