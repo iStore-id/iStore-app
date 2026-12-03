@@ -17,7 +17,8 @@ export async function getPaymentStatusHandler(req: any, res: any) {
     if (!order) return res.status(404).json({ success: false, message: "Order not found" });
     
     // Check ownership if user ID is available
-    if (req.user && order.userId !== req.user.uid && req.user.role !== 'admin') {
+    const requestUserId = req.user?.uid || req.user?.id;
+    if (req.user && order.userId && order.userId !== requestUserId && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: "Unauthorized" });
     }
 
