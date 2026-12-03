@@ -17,7 +17,8 @@ export async function getPaymentStatusHandler(req: any, res: any) {
     if (!order) return res.status(404).json({ success: false, message: "Order not found" });
     
     // Check ownership if user ID is available
-    if (req.user && order.userId !== req.user.uid && req.user.role !== 'admin') {
+    const requestUserId = req.user?.uid || req.user?.id;
+    if (req.user && order.userId && order.userId !== requestUserId && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: "Unauthorized" });
     }
 
@@ -160,9 +161,62 @@ export async function getPaymentStatusHandler(req: any, res: any) {
       return res.status(200).json({
         success: true,
         data: {
-          ...statusResult,
           status: String(refreshed?.paymentStatus || "").toLowerCase() === "paid" ? "PAID" : statusResult.status,
-          orderPaymentStatus: refreshed?.paymentStatus || order.paymentStatus
+          transactionStatus: statusResult.transactionStatus,
+          grossAmount: statusResult.grossAmount,
+          orderPaymentStatus: refreshed?.paymentStatus || order.paymentStatus,
+          expiresAt: statusResult.rawData?.expired_at || statusResult.rawData?.expires_at || order.gatewayResponse?.expiresAt || null
+        }
+      });
+    }
+
+    if (gatewayCode === "hoose" && String(statusResult.status || "").toUpperCase() === "EXPIRED") {
+      const returnedOrderId = String(statusResult.rawData?.order_id || "").trim();
+      const returnedTransactionId = String(statusResult.rawData?.transaction_id || "").trim();
+      if (
+        (returnedOrderId && returnedOrderId !== String(order.invoice || order.id)) ||
+        (returnedTransactionId && order.gatewayTransactionId && returnedTransactionId !== order.gatewayTransactionId)
+      ) {
+        logSystem("WARN", "PAYMENT", "HOOSE_EXPIRED_STATUS_ID_MISMATCH",
+          `Identitas transaksi kedaluwarsa Hoose tidak cocok untuk order ${order.id}`, "hoose-status-inquiry", {
+            orderId: order.id,
+            httpStatus: 409,
+            outcome: "BLOCKED"
+          });
+        return res.status(409).json({ success: false, message: "Hoose confirmed an expired status but transaction details require review." });
+      }
+
+      if (String(order.paymentStatus || "").toLowerCase() === "pending") {
+        try {
+          await transitionOrderState(order.id, "EXPIRED" as any, {
+            gatewayResponse: {
+              ...(order.gatewayResponse || {}),
+              ...(statusResult.rawData || {}),
+              expiresAt: statusResult.rawData?.expired_at || statusResult.rawData?.expires_at || order.gatewayResponse?.expiresAt || null
+            }
+          }, "Hoose status inquiry confirmed QRIS expiration");
+        } catch (transitionError: any) {
+          const refreshed = await orderRepo.getOrderById(order.id);
+          if (String(refreshed?.paymentStatus || "").toLowerCase() !== "expired") {
+            logSystem("WARN", "PAYMENT", "HOOSE_EXPIRED_TRANSITION_REQUIRES_REVIEW",
+              String(transitionError?.message || "Hoose expired status could not be applied"), "hoose-status-inquiry", {
+                orderId: order.id,
+                httpStatus: 409,
+                outcome: "BLOCKED"
+              });
+            return res.status(409).json({ success: false, message: "Hoose reports EXPIRED, but the order state requires reconciliation." });
+          }
+        }
+      }
+
+      const refreshed = await orderRepo.getOrderById(order.id);
+      return res.status(200).json({
+        success: true,
+        data: {
+          status: "EXPIRED",
+          transactionStatus: statusResult.transactionStatus,
+          orderPaymentStatus: refreshed?.paymentStatus || order.paymentStatus,
+          expiresAt: statusResult.rawData?.expired_at || statusResult.rawData?.expires_at || order.gatewayResponse?.expiresAt || null
         }
       });
     }
@@ -249,6 +303,19 @@ export async function getPaymentStatusHandler(req: any, res: any) {
           ...statusResult,
           status: String(refreshed?.paymentStatus || "").toLowerCase() === "paid" ? "PAID" : statusResult.status,
           orderPaymentStatus: refreshed?.paymentStatus || order.paymentStatus
+        }
+      });
+    }
+
+    if (gatewayCode === "hoose") {
+      return res.status(200).json({
+        success: true,
+        data: {
+          status: statusResult.status,
+          transactionStatus: statusResult.transactionStatus,
+          grossAmount: statusResult.grossAmount,
+          orderPaymentStatus: order.paymentStatus,
+          expiresAt: statusResult.rawData?.expired_at || statusResult.rawData?.expires_at || order.gatewayResponse?.expiresAt || null
         }
       });
     }
