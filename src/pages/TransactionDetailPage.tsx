@@ -107,6 +107,7 @@ export default function TransactionDetailPage() {
   const [copiedVa, setCopiedVa] = useState(false);
   const [omqrisQrImage, setOmqrisQrImage] = useState("");
   const [omqrisSecondsRemaining, setOmqrisSecondsRemaining] = useState<number | null>(null);
+  const [hooseSecondsRemaining, setHooseSecondsRemaining] = useState<number | null>(null);
   const { user } = useAuthStore();
   const [revealCode, setRevealCode] = useState(false);
   const [hasCustomBg, setHasCustomBg] = useState(false);
@@ -166,6 +167,26 @@ export default function TransactionDetailPage() {
     const timer = window.setInterval(updateRemaining, 1000);
     return () => window.clearInterval(timer);
   }, [order?.paymentGatewayCode, order?.paymentStatus, order?.gatewayResponse?.expiresAt, order?.expiresAt, order?.createdAt]);
+
+  useEffect(() => {
+    if (order?.paymentGatewayCode !== "hoose" || String(order?.paymentStatus || "").toLowerCase() !== "pending") {
+      setHooseSecondsRemaining(null);
+      return;
+    }
+
+    // Hoose's expired_at is authoritative. Do not invent a fallback duration.
+    const storedExpiry = order?.gatewayResponse?.expiresAt || order?.expiresAt;
+    const deadline = storedExpiry ? Date.parse(String(storedExpiry)) : NaN;
+    if (!Number.isFinite(deadline)) {
+      setHooseSecondsRemaining(null);
+      return;
+    }
+
+    const updateRemaining = () => setHooseSecondsRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    updateRemaining();
+    const timer = window.setInterval(updateRemaining, 1000);
+    return () => window.clearInterval(timer);
+  }, [order?.paymentGatewayCode, order?.paymentStatus, order?.gatewayResponse?.expiresAt, order?.expiresAt]);
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -289,7 +310,7 @@ export default function TransactionDetailPage() {
         const providerStatus = String(statusJson?.data?.status || "").toUpperCase();
         const persistedStatus = String(statusJson?.data?.orderPaymentStatus || "").toLowerCase();
 
-        if (providerStatus !== "PAID" && persistedStatus !== "paid") return;
+        if (providerStatus !== "PAID" && providerStatus !== "EXPIRED" && persistedStatus !== "paid" && persistedStatus !== "expired") return;
 
         const orderResponse = await fetch(`/api/orders/${encodeURIComponent(invoice)}`);
         if (!orderResponse.ok) return;
@@ -313,10 +334,9 @@ export default function TransactionDetailPage() {
     };
   }, [invoice, order?.id, order?.paymentGatewayCode, order?.paymentStatus]);
 
-  // Hoose status inquiry is a recovery fallback for authenticated customers when its webhook is delayed.
+  // Hoose status inquiry is also available to guest checkout using the invoice reference.
   useEffect(() => {
     if (
-      !user ||
       !invoice ||
       order?.paymentGatewayCode !== "hoose" ||
       String(order?.paymentStatus || "").toLowerCase() !== "pending"
@@ -329,11 +349,13 @@ export default function TransactionDetailPage() {
       if (stopped || inFlight) return;
       inFlight = true;
       try {
-        const token = await user.getIdToken();
-        if (!token) return;
-        const statusResponse = await fetch(`/api/orders/${encodeURIComponent(invoice)}/payment-status`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const headers: Record<string, string> = {};
+        if (user) {
+          const token = await user.getIdToken();
+          if (!token) return;
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const statusResponse = await fetch(`/api/orders/${encodeURIComponent(invoice)}/payment-status`, { headers });
         if (!statusResponse.ok) return;
         const statusJson = await statusResponse.json();
         const providerStatus = String(statusJson?.data?.status || "").toUpperCase();
@@ -512,7 +534,22 @@ export default function TransactionDetailPage() {
                       )}
                       <div className="text-base font-black text-brand-600">{formatRupiah(displayTotal)}</div>
                       <p className="text-center text-[11px] text-slate-500">Nominal sudah termasuk kode unik otomatis. Bayar sesuai nominal yang tertera.</p>
-                      {gwResp.expiresAt && <p className="text-[11px] text-slate-500">Batas pembayaran: {new Date(gwResp.expiresAt).toLocaleString("id-ID")}</p>}
+                      {gwResp.expiresAt && (
+                        <div className={`w-full rounded-xl border p-3 text-center ${hooseSecondsRemaining === 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+                          <div className="text-xs font-semibold">Batas waktu pembayaran</div>
+                          {hooseSecondsRemaining !== null ? (
+                            <>
+                              <div className="mt-1 font-mono text-xl font-bold tabular-nums">
+                                {String(Math.floor(hooseSecondsRemaining / 3600)).padStart(2, "0")}:{String(Math.floor((hooseSecondsRemaining % 3600) / 60)).padStart(2, "0")}:{String(hooseSecondsRemaining % 60).padStart(2, "0")}
+                              </div>
+                              <div className="mt-1 text-[11px]">Waktu mengikuti kedaluwarsa QRIS dari penyedia.</div>
+                              {hooseSecondsRemaining === 0 && <div className="mt-2 text-xs font-medium">Memeriksa status pembayaran. Jangan membayar ulang sebelum status diperbarui.</div>}
+                            </>
+                          ) : (
+                            <div className="mt-1 text-xs">Berlaku sampai {new Date(gwResp.expiresAt).toLocaleString("id-ID")}</div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 }
